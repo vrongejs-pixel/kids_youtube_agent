@@ -6,11 +6,12 @@ YT_API_KEY = os.environ.get("YT_API_KEY")
 TG_TOKEN = os.environ.get("TG_TOKEN")
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID")
 
+# Расширенные ниши: цвета, поиск предметов и детские истории/сказки
 NICHES = [
     "find the odd one out colors",
     "toddler learning colors objects",
-    "odd one out educational video for kids",
-    "learn colors for toddlers sorting"
+    "bedtime stories for kids animation",
+    "moral stories for children english"
 ]
 
 def search_youtube_videos(query):
