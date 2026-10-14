@@ -8,7 +8,9 @@ TG_CHAT_ID = os.environ.get("TG_CHAT_ID")
 
 NICHES = [
     "find the odd one out colors",
-    "toddler learning colors objects"
+    "toddler learning colors objects",
+    "odd one out educational video for kids",
+    "learn colors for toddlers sorting"
 ]
 
 def search_youtube_videos(query):
@@ -18,8 +20,10 @@ def search_youtube_videos(query):
         'q': query,
         'type': 'video',
         'order': 'relevance',
-        'maxResults': 10,
+        'publishedAfter': '2026-08-01T00:00:00Z',
+        'maxResults': 50,
         'relevanceLanguage': 'en',
+        'regionCode': 'US',
         'key': YT_API_KEY
     }
     response = requests.get(url, params=params)
@@ -67,8 +71,7 @@ def send_telegram_message(msg):
         'text': msg,
         'disable_web_page_preview': True
     }
-    res = requests.post(url, data=payload)
-    print("Ответ от сервера Telegram:", res.text) # Теперь мы точно увидим, если Телеграм ругается!
+    requests.post(url, data=payload)
 
 def main():
     results = []
@@ -86,7 +89,8 @@ def main():
             subs = chan_info['subscribers']
             views = get_video_views(video_id)
             
-            if views >= 100:
+            # ЖЕСТКИЕ ФИЛЬТРЫ: Канал до 5000 подписчиков, просмотров от 10к и в 10 раз больше базы
+            if subs < 5000 and views >= 10000 and views > (subs * 10):
                 results.append({
                     'Ниша': niche,
                     'Канал': chan_info['channel_title'],
@@ -99,17 +103,17 @@ def main():
         df = pd.DataFrame(results)
         df = df.drop_duplicates(subset=['Ссылка']).sort_values(by='Просмотры видео', ascending=False)
         
-        # Убрали Markdown, чтобы Телеграм не блокировал текст из-за странных символов
-        msg = "ТЕСТОВЫЙ ЗАПУСК (Без фильтров):\n\n"
+        msg = "🎯 НАЙДЕНЫ АНОМАЛЬНЫЕ ДЕТСКИЕ ВИДЕО:\n\n"
         for _, row in df.head(10).iterrows():
-            msg += f"Канал: {row['Канал']} (Subs: {row['Подписчики']})\n"
+            msg += f"Канал: {row['Канал']} (Подписчиков: {row['Подписчики']})\n"
+            msg += f"Запрос: {row['Ниша']}\n"
             msg += f"Просмотры: {row['Просмотры видео']}\n"
-            msg += f"Смотреть видео: {row['Ссылка']}\n\n"
+            msg += f"Смотреть: {row['Ссылка']}\n\n"
             
         send_telegram_message(msg)
-        print("Скрипт завершил работу!")
+        print("Отчет успешно отправлен в Telegram!")
     else:
-        print("Ничего не найдено даже без фильтров.")
+        print("Подходящих каналов по заданным критериям не найдено.")
 
 if __name__ == "__main__":
     main()
