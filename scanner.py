@@ -3,7 +3,6 @@
 import datetime as dt
 import html
 import json
-import math
 import os
 import re
 import time
@@ -11,35 +10,31 @@ import time
 import requests
 
 # ============================================================
-# EXPOSED FINDER 1.0
-# Поиск вирусных длинных видео об необычных и великих людях
+# BRAIN CHALLENGE FINDER 1.1
+# Поиск успешных длинных видео с визуальными и логическими головоломками
 # ============================================================
 
-VERSION = "EXPOSED FINDER 1.0"
+VERSION = "BRAIN CHALLENGE FINDER 1.1"
 
 YT_API_KEY = os.environ.get("YT_API_KEY")
 TG_TOKEN = os.environ.get("TG_TOKEN")
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID")
 
 BASE = "https://www.googleapis.com/youtube/v3"
-SENT_FILE = "sent_videos.json"
+SENT_FILE = "brain_challenge_sent_videos.json"
 
-# Основные ограничения
 SEARCH_DAYS = 30
 MAX_SUBS = 20000
 PREFERRED_SUBS = 10000
 
-# Shorts исключаем: оставляем видео длиннее 3 минут.
-MIN_DURATION_SECONDS = 181
+MIN_DURATION_SECONDS = 240
+MAX_DURATION_SECONDS = 900
 
-# Поисковая нагрузка
 SEARCH_RESULTS_PER_QUERY = 50
 MAX_SEARCH_CALLS = 8
 MAX_CHANNELS_TO_ANALYZE = 150
 HISTORY_PAGES = 3
 HISTORY_TARGET = 10
-
-# Сколько находок отправлять в Telegram
 MAX_REPORT_RESULTS = 25
 
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -49,40 +44,39 @@ PUBLISHED_AFTER = (
 
 SESSION = requests.Session()
 
-
 # ============================================================
-# ПОИСКОВЫЕ ЗАПРОСЫ
-# Каждый день ищем по разным формулировкам.
-# Политика поиска: необычные люди, гении, открытия, биографии.
+# ПОИСКОВЫЕ ЗАПРОСЫ BRAIN CHALLENGE
 # ============================================================
 
 QUERIES = [
-    "forgotten genius documentary",
-    "unknown inventor true story",
-    "forgotten scientist biography documentary",
-    "extraordinary people who changed history",
-    "genius ahead of his time documentary",
-    "unknown people who changed the world",
-    "unsung heroes historical documentary",
-    "incredible true story of a historical person",
-    "forgotten pioneers and inventors",
-    "mysterious life of a famous person",
-    "little known facts about historical figures",
-    "the man who changed history documentary",
-    "the woman who changed history documentary",
-    "brilliant minds forgotten by history",
-    "extraordinary human achievements documentary",
-    "unknown genius true story",
-    "the most unusual people in history",
-    "forgotten historical figures documentary",
-    "remarkable people with incredible stories",
-    "scientists whose discoveries changed the world",
+    "spot the difference puzzle challenge",
+    "find 3 differences picture puzzle",
+    "find the difference 5 differences challenge",
+    "spot the difference quiz multiple levels",
+    "can you spot the difference visual test",
+    "find the odd one out picture puzzle",
+    "which one is different visual puzzle",
+    "odd one out brain test challenge",
+    "visual observation test puzzle",
+    "find the mistake picture puzzle challenge",
+    "find the hidden object picture puzzle",
+    "hidden objects visual brain challenge",
+    "find hidden animals picture puzzle",
+    "hidden picture puzzle quiz",
+    "optical illusion test challenge",
+    "impossible optical illusion quiz",
+    "what do you see optical illusion test",
+    "visual IQ test puzzle challenge",
+    "visual brain test quiz",
+    "picture puzzle quiz for adults",
+    "logic puzzle quiz challenge",
+    "matchstick puzzle challenge",
+    "visual riddles brain teaser quiz",
+    "spatial reasoning visual puzzle test",
+    "memory test picture challenge",
+    "brain games visual puzzles quiz",
 ]
 
-
-# ============================================================
-# API
-# ============================================================
 
 class YouTubeAPIError(Exception):
     def __init__(self, message, reason=""):
@@ -95,7 +89,6 @@ def api(endpoint, **params):
         raise RuntimeError("Не задан YT_API_KEY")
 
     params["key"] = YT_API_KEY
-
     response = SESSION.get(
         f"{BASE}/{endpoint}",
         params=params,
@@ -123,10 +116,6 @@ def chunks(items, size=50):
     for i in range(0, len(items), size):
         yield items[i:i + size]
 
-
-# ============================================================
-# ВРЕМЯ И ДЛИТЕЛЬНОСТЬ
-# ============================================================
 
 def parse_duration(value):
     match = re.fullmatch(
@@ -194,9 +183,7 @@ def load_sent_videos():
 
 def save_sent_videos(sent):
     try:
-        # Не храним бесконечно старые ID
         values = list(sent)[-5000:]
-
         with open(SENT_FILE, "w", encoding="utf-8") as file:
             json.dump(values, file, ensure_ascii=False)
     except Exception as error:
@@ -208,10 +195,8 @@ def save_sent_videos(sent):
 # ============================================================
 
 def get_daily_queries():
-    # Меняем набор запросов каждый день.
     day_number = NOW.date().toordinal()
     start = (day_number * 3) % len(QUERIES)
-
     rotated = QUERIES[start:] + QUERIES[:start]
     return rotated[:MAX_SEARCH_CALLS]
 
@@ -223,8 +208,11 @@ def search_videos():
 
     queries = get_daily_queries()
 
+    print("Используемые поисковые запросы:")
+    for query in queries:
+        print(" -", query)
+
     for index, query in enumerate(queries):
-        # Чередуем поиск самых просматриваемых и самых новых.
         order = "viewCount" if index % 2 == 0 else "date"
 
         try:
@@ -236,6 +224,7 @@ def search_videos():
                 order=order,
                 publishedAfter=PUBLISHED_AFTER,
                 maxResults=SEARCH_RESULTS_PER_QUERY,
+                videoDuration="medium",
                 relevanceLanguage="en",
                 regionCode="US"
             )
@@ -244,13 +233,12 @@ def search_videos():
 
             for item in data.get("items", []):
                 video_id = item.get("id", {}).get("videoId")
-
                 if video_id:
                     found[video_id] = query
 
             print(
                 f"Поиск {search_calls}/{MAX_SEARCH_CALLS}: "
-                f"{query} | {order} | найдено ID: {len(found)}"
+                f"{query} | {order} | ID: {len(found)}"
             )
 
         except YouTubeAPIError as error:
@@ -261,7 +249,7 @@ def search_videos():
                 "dailyLimitExceeded"
             ):
                 quota_stopped = True
-                print("Лимит YouTube API исчерпан. Останавливаем поиск.")
+                print("Лимит YouTube API исчерпан.")
                 break
 
         except Exception as error:
@@ -288,7 +276,6 @@ def get_video_details(video_ids):
             part="snippet,statistics,contentDetails",
             id=",".join(part)
         )
-
         results.extend(data.get("items", []))
 
     return results
@@ -313,7 +300,6 @@ def get_channel_details(channel_ids):
             snippet = channel.get("snippet", {})
             content = channel.get("contentDetails", {})
 
-            # Если подписчики скрыты, мы не можем проверить лимит.
             if stats.get("hiddenSubscriberCount", False):
                 continue
 
@@ -340,8 +326,6 @@ def get_channel_details(channel_ids):
 
 # ============================================================
 # ИСТОРИЯ КАНАЛА
-# Получаем последние длинные видео канала.
-# Текущие найденные кандидаты исключаем из базы сравнения.
 # ============================================================
 
 def get_channel_history(channel_id, uploads_playlist, exclude_ids):
@@ -367,7 +351,6 @@ def get_channel_history(channel_id, uploads_playlist, exclude_ids):
             item.get("contentDetails", {}).get("videoId")
             for item in data.get("items", [])
         ]
-
         ids = [video_id for video_id in ids if video_id]
 
         if ids:
@@ -386,7 +369,7 @@ def get_channel_history(channel_id, uploads_playlist, exclude_ids):
                     content.get("duration", "PT0S")
                 )
 
-                if duration <= MIN_DURATION_SECONDS:
+                if duration < MIN_DURATION_SECONDS or duration > MAX_DURATION_SECONDS:
                     continue
 
                 views = int(stats.get("viewCount", 0))
@@ -400,11 +383,9 @@ def get_channel_history(channel_id, uploads_playlist, exclude_ids):
             break
 
         page_token = data.get("nextPageToken")
-
         if not page_token:
             break
 
-    # Самые новые подходящие длинные видео первыми.
     return history[:HISTORY_TARGET]
 
 
@@ -443,10 +424,7 @@ def analyze_candidate(video, channel, history):
     )
 
     views_per_day = int(views / max(age_days, 1))
-
-    views_per_sub = round(
-        views / max(subscribers, 1), 1
-    )
+    views_per_sub = round(views / max(subscribers, 1), 1)
 
     history_views = [item["views"] for item in history]
     median_views = calculate_median(history_views)
@@ -456,35 +434,28 @@ def analyze_candidate(video, channel, history):
     else:
         outlier = None
 
-    # Приоритет каналу до 10 000 подписчиков.
     preferred = subscribers <= PREFERRED_SUBS
 
-    # Классификация. Это метки, а не жёсткие фильтры.
     if outlier is not None and outlier >= 10:
         tier = "GOLD"
         tier_name = "ЗОЛОТАЯ НАХОДКА"
         tier_order = 1
-
     elif outlier is not None and outlier >= 5:
         tier = "STRONG"
         tier_name = "СИЛЬНАЯ АНОМАЛИЯ"
         tier_order = 2
-
     elif outlier is not None and outlier >= 3:
         tier = "INTERESTING"
         tier_name = "ИНТЕРЕСНАЯ АНОМАЛИЯ"
         tier_order = 3
-
     elif views_per_sub >= 10 and views >= 5000:
         tier = "BREAKOUT"
         tier_name = "ХИТ МАЛЕНЬКОГО КАНАЛА"
         tier_order = 4
-
     elif views >= 50000:
         tier = "STABLE"
         tier_name = "СТАБИЛЬНЫЙ ХИТ"
         tier_order = 5
-
     else:
         tier = "CANDIDATE"
         tier_name = "КАНДИДАТ"
@@ -514,7 +485,7 @@ def analyze_candidate(video, channel, history):
 
 
 # ============================================================
-# ПОДГОТОВКА TELEGRAM
+# TELEGRAM
 # ============================================================
 
 def send_telegram_message(message):
@@ -551,14 +522,14 @@ def send_telegram_message(message):
 def send_report(results):
     if not results:
         return send_telegram_message(
-            "🔎 <b>EXPOSED FINDER</b>\n\n"
+            "🔎 <b>BRAIN CHALLENGE FINDER 1.1</b>\n\n"
             "Сегодня новых подходящих видео не найдено.\n"
             "Поиск выполнен. Следующий запуск проверит новые публикации."
         )
 
     lines = [
-        "🎯 <b>EXPOSED FINDER 1.0</b>",
-        "Поиск необычных людей и великих историй",
+        "🎯 <b>BRAIN CHALLENGE FINDER 1.1</b>",
+        "Поиск визуальных и логических головоломок",
         f"Дата отчёта: {NOW.strftime('%d.%m.%Y')}",
         f"Найдено новых видео: {len(results)}",
         ""
@@ -597,10 +568,8 @@ def send_report(results):
             ""
         ])
 
-    # Telegram ограничивает длину одного сообщения.
-    # Разбиваем отчёт на части, если он слишком длинный.
     blocks = []
-    current = "🎯 <b>EXPOSED FINDER 1.0</b>\n\n"
+    current = "🎯 <b>BRAIN CHALLENGE FINDER 1.1</b>\n\n"
 
     for line in lines[4:]:
         addition = line + "\n"
@@ -629,23 +598,21 @@ def send_report(results):
 def main():
     print("=" * 55)
     print(VERSION)
-    print("Поиск необычных людей и вирусных историй")
+    print("Поиск визуальных и логических головоломок Brain Challenge")
     print(f"Период: последние {SEARCH_DAYS} дней")
+    print(f"Длительность: {MIN_DURATION_SECONDS // 60}–{MAX_DURATION_SECONDS // 60} минут")
     print(f"Максимум подписчиков: {MAX_SUBS}")
     print("=" * 55)
 
     sent = load_sent_videos()
 
-    # 1. Поиск видео
     found, quota_stopped = search_videos()
 
     if not found:
         send_report([])
         return
 
-    # 2. Получаем подробности видео
     video_details = get_video_details(found.keys())
-
     candidates = []
 
     for video in video_details:
@@ -656,7 +623,6 @@ def main():
 
         snippet = video.get("snippet", {})
         content = video.get("contentDetails", {})
-        stats = video.get("statistics", {})
 
         published = parse_date(
             snippet.get("publishedAt", "")
@@ -671,14 +637,11 @@ def main():
             content.get("duration", "PT0S")
         )
 
-        if duration <= MIN_DURATION_SECONDS:
+        if duration < MIN_DURATION_SECONDS or duration > MAX_DURATION_SECONDS:
             continue
-
-        views = int(stats.get("viewCount", 0))
 
         candidates.append({
             "video": video,
-            "views": views,
             "query": found.get(video_id, "")
         })
 
@@ -686,44 +649,37 @@ def main():
         send_report([])
         return
 
-    # 3. Получаем данные каналов
     channel_ids = {
         item["video"]["snippet"]["channelId"]
         for item in candidates
     }
 
     channels = get_channel_details(channel_ids)
-
     eligible = []
 
     for item in candidates:
         channel_id = item["video"]["snippet"]["channelId"]
+        if channel_id in channels:
+            eligible.append(item)
 
-        if channel_id not in channels:
-            continue
-
-        eligible.append(item)
-
-    # Сначала анализируем каналы с лучшими предварительными сигналами.
     eligible.sort(
         key=lambda x: (
-            x["views"] / max(
+            x["video"].get("statistics", {}).get("viewCount", 0)
+            / max(
                 channels[x["video"]["snippet"]["channelId"]]["subscribers"],
                 1
             ),
-            x["views"]
+            x["video"].get("statistics", {}).get("viewCount", 0)
         ),
         reverse=True
     )
 
-    # 4. Собираем кандидатов по каналам
     channel_candidates = {}
 
     for item in eligible:
         channel_id = item["video"]["snippet"]["channelId"]
         channel_candidates.setdefault(channel_id, []).append(item)
 
-    # Ограничиваем число каналов для контроля API-нагрузки.
     selected_channel_ids = list(channel_candidates.keys())[
         :MAX_CHANNELS_TO_ANALYZE
     ]
@@ -734,7 +690,6 @@ def main():
 
     results = []
 
-    # 5. Анализируем историю каждого канала
     for number, channel_id in enumerate(selected_channel_ids, 1):
         channel = channels[channel_id]
 
@@ -773,20 +728,6 @@ def main():
         except Exception as error:
             print(f"Ошибка анализа канала: {error}")
 
-    # 6. Сортировка
-    results.sort(
-        key=lambda x: (
-            x["tier_order"],
-            x["preferred"],
-            x["outlier"] if x["outlier"] is not None else 0,
-            x["views_per_sub"],
-            x["views_per_day"],
-            x["views"]
-        ),
-        reverse=False
-    )
-
-    # При одинаковом уровне выше должны быть приоритетные каналы
     results.sort(
         key=lambda x: (
             x["tier_order"],
@@ -803,7 +744,6 @@ def main():
     print(f"Подходящих кандидатов: {len(results)}")
     print(f"В отчёт попадёт: {len(report_results)}")
 
-    # 7. Отправляем Telegram
     success = send_report(report_results)
 
     if success:
@@ -822,213 +762,3 @@ if __name__ == "__main__":
     except Exception as error:
         print(f"КРИТИЧЕСКАЯ ОШИБКА: {error}")
         raise
-
-def api(endpoint, **params):
-    params["key"] = YT_API_KEY
-    r = requests.get(f"{BASE}/{endpoint}", params=params, timeout=30)
-    data = r.json()
-    if "error" in data:
-        raise RuntimeError(data["error"].get("message", "Ошибка API"))
-    return data
-
-
-def chunks(items, size=50):
-    for i in range(0, len(items), size):
-        yield items[i:i + size]
-
-
-def parse_duration(duration_str):
-    """Переводит формат времени YouTube (например, PT4M13S) в секунды."""
-    match_h = re.search(r'(\d+)H', duration_str)
-    match_m = re.search(r'(\d+)M', duration_str)
-    match_s = re.search(r'(\d+)S', duration_str)
-    
-    h = int(match_h.group(1)) if match_h else 0
-    m = int(match_m.group(1)) if match_m else 0
-    s = int(match_s.group(1)) if match_s else 0
-    
-    return h * 3600 + m * 60 + s
-
-
-def load_sent_videos():
-    if os.path.exists(SENT_FILE):
-        try:
-            with open(SENT_FILE, "r", encoding="utf-8") as f:
-                return set(json.load(f))
-        except Exception:
-            return set()
-    return set()
-
-
-def save_sent_videos(sent_set):
-    try:
-        with open(SENT_FILE, "w", encoding="utf-8") as f:
-            json.dump(list(sent_set), f, ensure_ascii=False)
-    except Exception as e:
-        print(f"Ошибка сохранения истории отправки: {e}")
-
-
-def get_channel_median_views(channel_id):
-    """Считает медиану просмотров других видео канала для Outlier Score."""
-    try:
-        ch_res = api("channels", part="contentDetails", id=channel_id)
-        items = ch_res.get("items", [])
-        if not items:
-            return 0, 0
-        
-        uploads_playlist_id = items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
-        pl_res = api("playlistItems", part="contentDetails", maxResults=50, playlistId=uploads_playlist_id)
-        video_ids = [item["contentDetails"]["videoId"] for item in pl_res.get("items", [])]
-        
-        if not video_ids:
-            return 0, 0
-            
-        views_list = []
-        for part in chunks(video_ids, 50):
-            vid_res = api("videos", part="statistics", id=",".join(part))
-            for v_item in vid_res.get("items", []):
-                v_count = int(v_item.get("statistics", {}).get("viewCount", 0))
-                views_list.append(v_count)
-                
-        if not views_list:
-            return 0, 0
-            
-        s_views = pd.Series(views_list)
-        return float(s_views.median()), len(views_list)
-    except Exception:
-        return 0, 0
-
-
-def send_telegram_message(msg):
-    if not TG_TOKEN or not TG_CHAT_ID:
-        print("Telegram токен или Chat ID не заданы.")
-        return
-    url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
-    payload = {
-        'chat_id': TG_CHAT_ID,
-        'text': msg,
-        'parse_mode': 'Markdown',
-        'disable_web_page_preview': True
-    }
-    requests.post(url, data=payload, timeout=30)
-
-
-def main():
-    sent_videos = load_sent_videos()
-    since = "2026-08-01T00:00:00Z"
-    results = []
-    processed_channels_cache = {}
-
-    for niche in NICHES:
-        try:
-            found = api("search", part="id", q=niche, type="video", order="relevance",
-                        publishedAfter=since, maxResults=30, relevanceLanguage="en")
-            ids = [i["id"]["videoId"] for i in found.get("items", []) if "videoId" in i.get("id", {})]
-            if not ids:
-                continue
-
-            for part in chunks(ids, 50):
-                res = api("videos", part="statistics,snippet,contentDetails", id=",".join(part))
-                
-                channel_ids = list(set(it["snippet"]["channelId"] for it in res.get("items", [])))
-                channels_info = {}
-                
-                if channel_ids:
-                    for ch_part in chunks(channel_ids, 50):
-                        ch_res = api("channels", part="statistics,snippet", id=",".join(ch_part))
-                        for ch in ch_res.get("items", []):
-                            ch_stat = ch.get("statistics", {})
-                            ch_snip = ch.get("snippet", {})
-                            channels_info[ch["id"]] = {
-                                "title": ch_snip.get("title", ""),
-                                "subscribers": int(ch_stat.get("subscriberCount", 0))
-                            }
-
-                for it in res.get("items", []):
-                    vid_id = it['id']
-                    if vid_id in sent_videos:
-                        continue
-
-                    st = it.get("statistics", {})
-                    sn = it["snippet"]
-                    cd = it.get("contentDetails", {})
-                    
-                    # Фильтр от коротких роликов (Shorts) < 60 сек
-                    duration_sec = parse_duration(cd.get("duration", "PT0S"))
-                    if duration_sec < 60:
-                        continue
-
-                    views = int(st.get("viewCount", 0))
-                    ch_id = sn["channelId"]
-                    
-                    if ch_id not in channels_info:
-                        continue
-                        
-                    ch_data = channels_info[ch_id]
-                    subs = ch_data["subscribers"]
-
-                    # Условие: канал до 5000 подписчиков, просмотров от 10к
-                    if subs < MAX_SUBS and views >= MIN_VIEWS:
-                        
-                        if ch_id not in processed_channels_cache:
-                            median_views, total_vids = get_channel_median_views(ch_id)
-                            processed_channels_cache[ch_id] = (median_views, total_vids)
-                        else:
-                            median_views, total_vids = processed_channels_cache[ch_id]
-
-                        effective_median = median_views if median_views > 0 else max(subs, 100)
-                        outlier_score = round(views / effective_median, 1)
-
-                        if outlier_score >= MIN_OUTLIER_SCORE:
-                            published_at_utc = sn.get("publishedAt", "")
-                            days_active = 1
-                            if published_at_utc:
-                                dt_utc = dt.datetime.fromisoformat(published_at_utc.replace('Z', '+00:00'))
-                                days_active = max((NOW - dt_utc).days, 1)
-
-                            views_per_day = int(views / days_active)
-
-                            hypothesis = (
-                                f"Ролик набрал в {outlier_score} раз больше просмотров, чем медиана канала ({int(median_views)} из {total_vids} роликов). "
-                                f"Скорость: {views_per_day} просмотров в день при базе в {subs} подписчиков."
-                            )
-
-                            results.append({
-                                "video_id": vid_id,
-                                "Ниша": niche,
-                                "Канал": ch_data["title"],
-                                "Подписчики": subs,
-                                "Просмотры": views,
-                                "Медиана": int(median_views),
-                                "OutlierScore": outlier_score,
-                                "ПросмотровВДень": views_per_day,
-                                "Гипотеза": hypothesis,
-                                "Ссылка": f"https://youtube.com/watch?v={vid_id}"
-                            })
-        except Exception as e:
-            print(f"Ошибка при обработке ниши '{niche}': {e}")
-
-    if results:
-        df = pd.DataFrame(results)
-        df = df.drop_duplicates(subset=['Ссылка']).sort_values(by='OutlierScore', ascending=False)
-        
-        msg = "🎯 *РЕЙТИНГ АНОМАЛЬНЫХ ДЕТСКИХ ВИДЕО (Outlier Analysis):*\n\n"
-        for _, row in df.head(10).iterrows():
-            msg += f"• *{row['Канал']}* (Subs: {row['Подписчики']})\n"
-            msg += f"  🔎 Запрос: {row['Ниша']}\n"
-            msg += f"  🔥 Просмотры: *{row['Просмотры']}* (Медиана канала: {row['Медиана']})\n"
-            msg += f"  🚀 **Outlier Score: x{row['OutlierScore']}** | ⚡ {row['ПросмотровВДень']} пр./день\n"
-            msg += f"  💡 *Причина успеха:* {row['Гипотеза']}\n"
-            msg += f"  🎬 [Смотреть ролик]({row['Ссылка']})\n\n"
-            
-            sent_videos.add(row['video_id'])
-            
-        send_telegram_message(msg)
-        save_sent_videos(sent_videos)
-        print("Отчет успешно отправлен в Telegram!")
-    else:
-        print("Подходящих аномалий по заданным критериям не найдено.")
-
-
-if __name__ == "__main__":
-    main()
