@@ -1,30 +1,39 @@
-name: Kids YouTube Scanner Bot
+name: EXPOSED Documentary Finder
 
 on:
   workflow_dispatch:
   schedule:
     - cron: '0 6 * * *'
 
+permissions:
+  contents: read
+
 jobs:
   run-scanner:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+
+      - name: Restore sent-video history
+        uses: actions/cache@v4
+        with:
+          path: exposed_sent_videos.json
+          key: exposed-sent-videos-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            exposed-sent-videos-${{ runner.os }}-
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - name: Install dependencies
-        run: |
-          pip install pandas requests
+        run: pip install requests
 
-      - name: Run scanner
+      - name: Run EXPOSED scanner
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-        run: |
-          python scanner.py
+        run: python scanner.py
