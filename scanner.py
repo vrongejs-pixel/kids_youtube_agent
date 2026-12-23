@@ -3,7 +3,7 @@
 import os, re, json, html, time, statistics, datetime as dt
 import requests
 
-VERSION = "EXPOSED DOCUMENTARY FINDER 1.0"
+VERSION = "MARTIAL ARTS OUTLIER FINDER 1.0"
 YT = "https://www.googleapis.com/youtube/v3"
 KEY = os.getenv("YT_API_KEY")
 TG_TOKEN = os.getenv("TG_TOKEN")
@@ -18,33 +18,33 @@ AFTER = (NOW - dt.timedelta(days=DAYS)).isoformat(timespec="seconds").replace("+
 S = requests.Session()
 
 QUERIES = [
- "untold story of an inventor documentary", "forgotten inventor biography documentary",
- "engineering marvel how it was built documentary", "historical engineering project explained",
- "incredible inventions that changed history documentary", "science mystery explained documentary",
- "extraordinary people true story documentary", "unsung heroes biography documentary",
- "how does this technology work documentary", "ancient engineering mystery documentary",
- "megaproject construction documentary", "WWII technology invention documentary",
- "history of a revolutionary machine documentary", "scientific discovery true story documentary",
- "man who built an impossible project documentary", "the invention that changed the world",
- "forgotten woman inventor documentary", "engineering failure and how it happened",
- "how it works industrial technology documentary", "historical mystery evidence documentary",
- "real story behind famous invention", "biography of a self taught engineer",
- "incredible bridge construction documentary", "dam construction engineering documentary",
- "lost technology history documentary", "breakthrough invention origin story",
- "the genius engineer behind documentary", "how ancient people built documentary",
- "military technology history documentary", "space engineering history documentary",
- "medical invention history documentary", "industrial revolution inventions documentary",
- "unsolved historical science mystery", "true story of an extraordinary achievement",
- "invention nobody believed possible documentary", "world's greatest engineering projects",
- "forgotten pioneers of science documentary", "how a simple invention changed everything",
- "the science behind an amazing machine", "history of aviation engineering documentary"
+ "martial arts documentary full story", "karate master real story documentary",
+ "kyokushin karate brutal training documentary", "Mas Oyama untold story documentary",
+ "Bruce Lee martial arts true story documentary", "Jeet Kune Do fighting style explained",
+ "Wing Chun real fight analysis documentary", "kung fu master incredible skills documentary",
+ "Shaolin monks extreme training documentary", "Muay Thai fighter documentary",
+ "kickboxing champion comeback story documentary", "boxing technique that changed fighting",
+ "MMA fighter unbelievable performance documentary", "UFC martial arts technique breakdown",
+ "Sanda vs karate real fight comparison", "karate vs boxing real fight analysis",
+ "judo techniques in real fights documentary", "taekwondo knockout technique analysis",
+ "traditional martial arts tested in MMA", "martial arts myths debunked documentary",
+ "most effective martial arts styles tested", "rare martial arts techniques explained",
+ "forgotten martial arts masters true story", "legendary fighter training methods",
+ "inside the world of combat sports documentary", "why this martial arts technique works",
+ "old school karate training vs modern MMA", "real street fight martial arts analysis",
+ "martial arts challenge sparring experiment", "famous martial arts fight breakdown",
+ "Japanese karate history and masters", "Chinese martial arts history and masters",
+ "Muay Thai vs kickboxing comparison", "boxing vs karate real combat comparison",
+ "unusual fighting style explained", "martial arts fighter nobody expected to win",
+ "how elite fighters train documentary", "the science of punching power martial arts",
+ "martial arts legend facts and myths", "combat sports rising fighters story"
 ]
-BAD = re.compile(r"\b(find the difference|hidden object|hidden objects|quiz|trivia|puzzle|brain teaser|riddle|guess the|iq test|spot the|odd one out|gameplay|kids quiz|challenge\s*#?\d*)\b", re.I)
+BAD = re.compile(r"\\b(find the difference|hidden object|hidden objects|quiz|trivia|puzzle|brain teaser|riddle|guess the|iq test|spot the|odd one out|gameplay|kids quiz|challenge\\s*#?\\d*)\\b", re.I)
 THEMES = [
- re.compile(r"\b(invent|invention|inventor|technology|machine|device|engine|patent|innovation|discovery|scientist|science|experiment)\b", re.I),
- re.compile(r"\b(engineer|engineering|bridge|dam|tunnel|megaproject|construction|architecture|aircraft|aviation|ship|rocket|infrastructure)\b", re.I),
- re.compile(r"\b(biography|biographical|life story|pioneer|genius|engineer|scientist|explorer|builder|achieved|achievement|inventor)\b", re.I),
- re.compile(r"\b(history|historical|ancient|medieval|world war|wwii|war technology|industrial revolution|archaeology|historical mystery)\b", re.I)
+ re.compile(r"\\b(martial arts|combat sports|fighter|fighters|fighting style|fight style|sparring|self defense|self-defence)\\b", re.I),
+ re.compile(r"\\b(karate|kyokushin|muay thai|kickboxing|boxing|kung fu|wing chun|shaolin|sanda|taekwondo|judo|jiu.?jitsu|bjj|mma|mixed martial arts|jeet kune do)\\b", re.I),
+ re.compile(r"\\b(black belt|martial arts master|karate master|kung fu master|dojo|kata|kumite|knockout|grappling|wrestling|submission|combat technique)\\b", re.I),
+ re.compile(r"\\b(bruce lee|mas oyama|masutatsu oyama|ip man|mike tyson|anderson silva|jon jones|fedor emelianenko|george foreman)\\b", re.I)
 ]
 
 def api(endpoint, **params):
