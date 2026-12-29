@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""EXPOSED Martial Arts Outlier Finder"""
+"""EXPOSED Martial Arts Annual Demand Finder"""
 import os, re, json, html, time, statistics, datetime as dt
 import requests
 
-VERSION = "MARTIAL ARTS DEMAND FINDER 3.0"
+VERSION = "MARTIAL ARTS ANNUAL DEMAND FINDER 3.1"
 YT = "https://www.googleapis.com/youtube/v3"
 KEY = os.getenv("YT_API_KEY")
 TG_TOKEN = os.getenv("TG_TOKEN")
 TG_CHAT = os.getenv("TG_CHAT_ID")
 STATE = "exposed_sent_videos.json"
-DAYS, MIN_SUBS, MAX_SUBS = 30, 10000, 500000
+DAYS, MIN_SUBS, MAX_SUBS = 365, 10000, 500000
 MIN_SEC, MAX_SEC = 480, 1200
-MIN_VIEWS, MIN_VPD, MIN_VPS, MIN_OUTLIER = 15000, 300, 0.5, 1.5
+MIN_VIEWS, MIN_VPD, MIN_VPS, MIN_OUTLIER = 15000, 50, 0.5, 1.5
 MAX_CHANNELS, MAX_RESULTS = 50, 20
 NOW = dt.datetime.now(dt.timezone.utc)
 AFTER = (NOW - dt.timedelta(days=DAYS)).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -193,7 +193,7 @@ def main():
     found = search()
     print("Search IDs:", len(found))
     if not found:
-        send(f"🔎 <b>{VERSION}</b>\nЗа сегодняшние 10 поисковых запросов видео-кандидаты не найдены. Это не доказывает отсутствие подходящих роликов.")
+        send(f"🔎 <b>{VERSION}</b>\nПо сегодняшним поисковым запросам за последние 12 месяцев видео-кандидаты не найдены. Это не доказывает отсутствие подходящих тем.")
         return
     videos = [v for v in details(found) if v["id"] not in sent]
     candidates = []
@@ -221,7 +221,7 @@ def main():
     results.sort(key=lambda x:(x["score"],x["outlier"],x["vpd"]), reverse=True)
     results = results[:MAX_RESULTS]
     if not results:
-        send(f"🔎 <b>{VERSION}</b>\n\nПодходящих EXPOSED-кандидатов сегодня не найдено.\nПроверено видео: {len(videos)}\nКаналов с допустимым числом подписчиков: {len(grouped)}\nФильтры: 30 дней; 8–20 минут; 10k–500k подписчиков; от 15k просмотров; от 0.5 просмотра/подписчик; от 300 просмотров/день; результат выше медианы канала от 1.5x; история от 8 длинных видео.")
+        send(f"🔎 <b>{VERSION}</b>\n\nПодходящих EXPOSED-кандидатов сегодня не найдено.\nПроверено видео: {len(videos)}\nКаналов с допустимым числом подписчиков: {len(grouped)}\nФильтры: последние 12 месяцев; 8–20 минут; 10k–500k подписчиков; от 15k просмотров; от 0.5 просмотра/подписчик; от 50 просмотров/день; результат выше медианы канала от 1.5x; история от 8 длинных видео.")
         return
     head = f"🎬 <b>{VERSION}</b>\nДата: {NOW:%d.%m.%Y}\nКандидатов: {len(results)}\n\n"
     blocks = [head]
