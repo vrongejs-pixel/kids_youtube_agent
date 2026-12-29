@@ -3,7 +3,7 @@
 import os, re, json, html, time, statistics, datetime as dt
 import requests
 
-VERSION = "MARTIAL ARTS DOCUMENTARY FINDER 2.0"
+VERSION = "MARTIAL ARTS DOCUMENTARY FINDER 2.1"
 YT = "https://www.googleapis.com/youtube/v3"
 KEY = os.getenv("YT_API_KEY")
 TG_TOKEN = os.getenv("TG_TOKEN")
@@ -11,7 +11,7 @@ TG_CHAT = os.getenv("TG_CHAT_ID")
 STATE = "exposed_sent_videos.json"
 DAYS, MIN_SUBS, MAX_SUBS = 30, 1, 20000
 MIN_SEC, MAX_SEC = 480, 1200
-MIN_VIEWS, MIN_VPD, MIN_VPS, MIN_OUTLIER = 20000, 1000, 5, 5
+MIN_VIEWS, MIN_VPD, MIN_VPS, MIN_OUTLIER = 10000, 500, 5, 3
 MAX_CHANNELS, MAX_RESULTS = 30, 15
 NOW = dt.datetime.now(dt.timezone.utc)
 AFTER = (NOW - dt.timedelta(days=DAYS)).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -169,7 +169,7 @@ def classify(v, ch, med, hist_n):
     vpd = views / max(age,1); vps = views/max(subs,1)
     outlier = views/med if med > 0 else 0
     if not (MIN_SEC <= sec <= MAX_SEC and age <= DAYS and views >= MIN_VIEWS
-            and vpd >= MIN_VPD and vps >= MIN_VPS and hist_n >= 10
+            and vpd >= MIN_VPD and vps >= MIN_VPS and hist_n >= 8
             and outlier >= MIN_OUTLIER): return None
     score = min(30, outlier*3) + min(20, vps*2) + min(20, vpd/500) + min(15, views/100000) + 15
     return {"title":title, "channel":channel, "subs":subs, "views":views,
@@ -221,7 +221,7 @@ def main():
     results.sort(key=lambda x:(x["score"],x["outlier"],x["vpd"]), reverse=True)
     results = results[:MAX_RESULTS]
     if not results:
-        send(f"🔎 <b>{VERSION}</b>\n\nПодходящих EXPOSED-кандидатов сегодня не найдено.\nПроверено видео: {len(videos)}\nКаналов с допустимым числом подписчиков: {len(grouped)}\nФильтры: 30 дней; 8–20 минут; до 20k подписчиков; от 20k просмотров; от 5x просмотров/подписчик; от 1k просмотров/день; аномалия от 5x; история канала от 10 длинных видео.")
+        send(f"🔎 <b>{VERSION}</b>\n\nПодходящих EXPOSED-кандидатов сегодня не найдено.\nПроверено видео: {len(videos)}\nКаналов с допустимым числом подписчиков: {len(grouped)}\nФильтры: 30 дней; 8–20 минут; до 20k подписчиков; от 20k просмотров; от 5x просмотров/подписчик; от 1k просмотров/день; аномалия от 5x; история канала от 8 длинных видео.")
         return
     head = f"🎬 <b>{VERSION}</b>\nДата: {NOW:%d.%m.%Y}\nКандидатов: {len(results)}\n\n"
     blocks = [head]
