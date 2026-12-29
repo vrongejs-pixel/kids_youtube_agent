@@ -3,7 +3,7 @@
 import os, re, json, html, time, statistics, datetime as dt
 import requests
 
-VERSION = "MARTIAL ARTS OUTLIER FINDER 1.1"
+VERSION = "MARTIAL ARTS DOCUMENTARY FINDER 2.0"
 YT = "https://www.googleapis.com/youtube/v3"
 KEY = os.getenv("YT_API_KEY")
 TG_TOKEN = os.getenv("TG_TOKEN")
@@ -38,6 +38,30 @@ QUERIES = [
  "unusual fighting style explained", "martial arts fighter nobody expected to win",
  "how elite fighters train documentary", "the science of punching power martial arts",
  "martial arts legend facts and myths", "combat sports rising fighters story"
+ "martial arts investigation documentary untold facts",
+ "martial arts controversy investigation explained",
+ "fighter biography rise fall documentary",
+ "legendary martial artist full biography documentary",
+ "karate master biography real history",
+ "MMA fighter biography true story documentary",
+ "boxing legend biography untold story",
+ "martial arts style comparison real fight test",
+ "which martial art is most effective investigation",
+ "Sanda vs Kyokushin full comparison",
+ "karate vs boxing which is more effective",
+ "Muay Thai vs karate real combat analysis",
+ "traditional martial arts vs MMA investigation",
+ "martial arts myths exposed fact checked",
+ "banned martial arts techniques history",
+ "secret techniques martial arts tested",
+ "famous martial arts rivalries documentary",
+ "real fight that changed martial arts history",
+ "forgotten fighters untold biography",
+ "martial arts school origins history documentary",
+ "combat sports corruption controversy investigation",
+ "martial arts master mysterious death investigation",
+ "how martial arts styles evolved documentary",
+ "fighter training methods science investigation"
 ]
 BAD = re.compile(r"\b(find the difference|hidden object|hidden objects|quiz|trivia|puzzle|brain teaser|riddle|guess the|iq test|spot the|odd one out|gameplay|kids quiz|challenge\s*#?\\d*)\\b", re.I)
 THEMES = [
