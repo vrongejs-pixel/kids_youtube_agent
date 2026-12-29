@@ -3,16 +3,16 @@
 import os, re, json, html, time, statistics, datetime as dt
 import requests
 
-VERSION = "MARTIAL ARTS DOCUMENTARY FINDER 2.1"
+VERSION = "MARTIAL ARTS DEMAND FINDER 3.0"
 YT = "https://www.googleapis.com/youtube/v3"
 KEY = os.getenv("YT_API_KEY")
 TG_TOKEN = os.getenv("TG_TOKEN")
 TG_CHAT = os.getenv("TG_CHAT_ID")
 STATE = "exposed_sent_videos.json"
-DAYS, MIN_SUBS, MAX_SUBS = 30, 1, 20000
+DAYS, MIN_SUBS, MAX_SUBS = 30, 10000, 500000
 MIN_SEC, MAX_SEC = 480, 1200
-MIN_VIEWS, MIN_VPD, MIN_VPS, MIN_OUTLIER = 10000, 500, 5, 3
-MAX_CHANNELS, MAX_RESULTS = 30, 15
+MIN_VIEWS, MIN_VPD, MIN_VPS, MIN_OUTLIER = 15000, 300, 0.5, 1.5
+MAX_CHANNELS, MAX_RESULTS = 50, 20
 NOW = dt.datetime.now(dt.timezone.utc)
 AFTER = (NOW - dt.timedelta(days=DAYS)).isoformat(timespec="seconds").replace("+00:00", "Z")
 S = requests.Session()
@@ -37,7 +37,7 @@ QUERIES = [
  "Muay Thai vs kickboxing comparison", "boxing vs karate real combat comparison",
  "unusual fighting style explained", "martial arts fighter nobody expected to win",
  "how elite fighters train documentary", "the science of punching power martial arts",
- "martial arts legend facts and myths", "combat sports rising fighters story"
+ "martial arts legend facts and myths", "combat sports rising fighters story",
  "martial arts investigation documentary untold facts",
  "martial arts controversy investigation explained",
  "fighter biography rise fall documentary",
@@ -102,7 +102,7 @@ def save_sent(ids):
 def daily_queries():
     start = (NOW.date().toordinal()*10) % len(QUERIES)
     rotated = QUERIES[start:] + QUERIES[:start]
-    return rotated[:10]
+    return rotated[:12]
 
 def search():
     found = {}
@@ -213,7 +213,7 @@ def main():
         own = {v["id"] for v in grouped[cid]}
         hist = history(ch["uploads"], own)
         print(f"{i}/{len(ranked)} {ch['name']}: history={len(hist)}")
-        if len(hist) < 10: continue
+        if len(hist) < 8: continue
         med = statistics.median(hist)
         for v in grouped[cid]:
             item = classify(v,ch,med,len(hist))
@@ -221,7 +221,7 @@ def main():
     results.sort(key=lambda x:(x["score"],x["outlier"],x["vpd"]), reverse=True)
     results = results[:MAX_RESULTS]
     if not results:
-        send(f"🔎 <b>{VERSION}</b>\n\nПодходящих EXPOSED-кандидатов сегодня не найдено.\nПроверено видео: {len(videos)}\nКаналов с допустимым числом подписчиков: {len(grouped)}\nФильтры: 30 дней; 8–20 минут; до 20k подписчиков; от 20k просмотров; от 5x просмотров/подписчик; от 1k просмотров/день; аномалия от 5x; история канала от 8 длинных видео.")
+        send(f"🔎 <b>{VERSION}</b>\n\nПодходящих EXPOSED-кандидатов сегодня не найдено.\nПроверено видео: {len(videos)}\nКаналов с допустимым числом подписчиков: {len(grouped)}\nФильтры: 30 дней; 8–20 минут; 10k–500k подписчиков; от 15k просмотров; от 0.5 просмотра/подписчик; от 300 просмотров/день; результат выше медианы канала от 1.5x; история от 8 длинных видео.")
         return
     head = f"🎬 <b>{VERSION}</b>\nДата: {NOW:%d.%m.%Y}\nКандидатов: {len(results)}\n\n"
     blocks = [head]
