@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""EXPOSED Documentary Finder"""
+"""EXPOSED Martial Arts Outlier Finder"""
 import os, re, json, html, time, statistics, datetime as dt
 import requests
 
-VERSION = "MARTIAL ARTS OUTLIER FINDER 1.0"
+VERSION = "MARTIAL ARTS OUTLIER FINDER 1.1"
 YT = "https://www.googleapis.com/youtube/v3"
 KEY = os.getenv("YT_API_KEY")
 TG_TOKEN = os.getenv("TG_TOKEN")
@@ -39,12 +39,12 @@ QUERIES = [
  "how elite fighters train documentary", "the science of punching power martial arts",
  "martial arts legend facts and myths", "combat sports rising fighters story"
 ]
-BAD = re.compile(r"\\b(find the difference|hidden object|hidden objects|quiz|trivia|puzzle|brain teaser|riddle|guess the|iq test|spot the|odd one out|gameplay|kids quiz|challenge\\s*#?\\d*)\\b", re.I)
+BAD = re.compile(r"\b(find the difference|hidden object|hidden objects|quiz|trivia|puzzle|brain teaser|riddle|guess the|iq test|spot the|odd one out|gameplay|kids quiz|challenge\s*#?\\d*)\\b", re.I)
 THEMES = [
- re.compile(r"\\b(martial arts|combat sports|fighter|fighters|fighting style|fight style|sparring|self defense|self-defence)\\b", re.I),
- re.compile(r"\\b(karate|kyokushin|muay thai|kickboxing|boxing|kung fu|wing chun|shaolin|sanda|taekwondo|judo|jiu.?jitsu|bjj|mma|mixed martial arts|jeet kune do)\\b", re.I),
- re.compile(r"\\b(black belt|martial arts master|karate master|kung fu master|dojo|kata|kumite|knockout|grappling|wrestling|submission|combat technique)\\b", re.I),
- re.compile(r"\\b(bruce lee|mas oyama|masutatsu oyama|ip man|mike tyson|anderson silva|jon jones|fedor emelianenko|george foreman)\\b", re.I)
+ re.compile(r"\b(martial arts|combat sports|fighter|fighters|fighting style|fight style|sparring|self defense|self-defence)\\b", re.I),
+ re.compile(r"\b(karate|kyokushin|muay thai|kickboxing|boxing|kung fu|wing chun|shaolin|sanda|taekwondo|judo|jiu.?jitsu|bjj|mma|mixed martial arts|jeet kune do)\\b", re.I),
+ re.compile(r"\b(black belt|martial arts master|karate master|kung fu master|dojo|kata|kumite|knockout|grappling|wrestling|submission|combat technique)\\b", re.I),
+ re.compile(r"\b(bruce lee|mas oyama|masutatsu oyama|ip man|mike tyson|anderson silva|jon jones|fedor emelianenko|george foreman)\\b", re.I)
 ]
 
 def api(endpoint, **params):
